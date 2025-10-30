@@ -20,15 +20,21 @@
 FROM maven:3.8.8-eclipse-temurin-17 AS build
 WORKDIR /app
 
-# Bağımlılık cache'i
+# Copy project files
 COPY pom.xml .
-RUN mvn clean package -Dmaven.test.skip=true
+COPY src ./src
 
-# Kod
-FROM openjdk
+# Build the application
+RUN mvn clean package -DskipTests
+
+# ---- Runtime stage ----
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 
-# Derleme
-RUN mvn clean package -DskipTests
+# Copy the built jar from build stage
 COPY --from=build /app/target/*.jar app.jar
+
 EXPOSE 8080
+
+# Run the application
+CMD ["java", "-jar", "app.jar"]
